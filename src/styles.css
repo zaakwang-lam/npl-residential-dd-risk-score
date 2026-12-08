@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans SC", "WenQuanYi Zen Hei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "WenQuanYi Zen Hei", serif;
+
+  --color-desk: #12161c;
+  --color-bg: #f3eee6;
+  --color-surface: #fffdf8;
+  --color-ink: #1c1915;
+  --color-muted: #6f675e;
+  --color-line: #e4d9cc;
+  --color-nav: #1a2332;
+  --color-nav-fg: #f7f1e8;
+  --color-seal: #c23a2e;
+  --color-seal-fg: #fff8f4;
+  --color-brass: #8a6430;
+  --color-ok: #215c42;
+  --color-ok-fg: #f3faf6;
+  --color-warn: #8d4e10;
+  --color-warn-fg: #fff8ef;
+  --color-chip: #f6f1e8;
+  --color-danger: #9b2c22;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-desk);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder {
+    color: var(--color-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
