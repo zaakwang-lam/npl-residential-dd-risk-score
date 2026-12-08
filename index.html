@@ -1,1 +1,99 @@
-$(cat /tmp/npl-dd-score/index.html)
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>住宅抵押尽调风险评分卡</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; padding: 12px; background: #f5f7fa; color: #333; }
+.header { background: #1F4E79; color: white; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+.header h1 { margin: 0 0 8px 0; font-size: 20px; }
+.section { background: white; border-radius: 8px; padding: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.item-title { font-weight: 600; margin-bottom: 4px; }
+.item-desc { font-size: 13px; color: #666; margin-bottom: 8px; }
+.star { color: #e74c3c; font-weight: bold; }
+.status-btns button { margin-right: 6px; margin-bottom: 4px; padding: 6px 10px; border: 1px solid #ddd; background: #f9f9f9; border-radius: 4px; cursor: pointer; }
+.status-btns button.active { background: #1F4E79; color: white; border-color: #1F4E79; }
+.result { position: sticky; bottom: 0; background: white; padding: 12px; border-top: 2px solid #1F4E79; margin-top: 16px; }
+.score { font-size: 24px; font-weight: bold; color: #1F4E79; }
+.level-high { color: #c0392b; }
+.level-mid { color: #e67e22; }
+.level-low { color: #27ae60; }
+button.primary { background: #1F4E79; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 16px; width: 100%; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>住宅抵押尽调风险评分卡</h1>
+  <div>基于老冯不良资产实务检查清单 · 现场快速评分</div>
+</div>
+<div id="app"></div>
+<div class="result">
+  <div>当前风险分：<span class="score" id="score">0</span></div>
+  <div id="level" style="margin: 6px 0; font-weight: 600;"></div>
+  <div id="suggestion" style="font-size: 14px; color: #555;"></div>
+  <button class="primary" onclick="exportReport()">复制检查报告</button>
+</div>
+<script>
+const items = [
+  { id: 1, star: "★★", title: "借新还旧与抵押人知情", desc: "前后借款用途是否一致；新抵押人是否知情", weight: 30 },
+  { id: 2, star: "★★", title: "最高额抵押", desc: "债权发生期间、发生额是否在约定范围内", weight: 30 },
+  { id: 3, star: "★★", title: "抵押登记", desc: "是否办理不动产抵押登记", weight: 30 },
+  { id: 4, star: "★★", title: "婚姻状况与配偶同意", desc: "已婚抵押人配偶是否书面同意", weight: 30 },
+  { id: 5, star: "★★", title: "共有人同意", desc: "全体共有人是否签章同意", weight: 30 },
+  { id: 6, star: "★★", title: "未成年人共有", desc: "产权证有未成年人名字单独红灯", weight: 30 },
+  { id: 7, star: "★★", title: "主债权诉讼时效", desc: "是否届满；中断证据是否充分", weight: 30 },
+  { id: 8, star: "★★", title: "商品房消费者优先权", desc: "开发商场景需逐套核查", weight: 30 },
+  { id: 9, star: "★★", title: "占用状态与人员", desc: "老人/儿童/重病/精神障碍/暴力倾向", weight: 30 },
+  { id: 10, star: "★★", title: "租赁真实性与优先", desc: "签约时点 vs 抵押登记；租金流水穿透", weight: 30 },
+  { id: 11, star: "★", title: "流拍率与去化", desc: "同小区近一年法拍流拍率", weight: 15 },
+  { id: 12, star: "★", title: "凶宅/非正常死亡", desc: "多渠道排查屋内非正常死亡", weight: 15 }
+];
+const statuses = ["已核实无风险", "已核实有风险", "待核实", "不适用"];
+let state = {};
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'section';
+    div.innerHTML = `<div class="item-title"><span class="star">${item.star}</span> ${item.title}</div><div class="item-desc">${item.desc}</div><div class="status-btns" id="btns-${item.id}"></div>`;
+    app.appendChild(div);
+    const btnContainer = div.querySelector(`#btns-${item.id}`);
+    statuses.forEach(st => {
+      const btn = document.createElement('button');
+      btn.textContent = st;
+      btn.onclick = () => setStatus(item.id, st);
+      if (state[item.id] === st) btn.classList.add('active');
+      btnContainer.appendChild(btn);
+    });
+  });
+  updateScore();
+}
+function setStatus(id, status) { state[id] = status; render(); }
+function updateScore() {
+  let score = 0;
+  items.forEach(item => {
+    const st = state[item.id];
+    if (st === "已核实有风险") score += item.weight;
+    else if (st === "待核实") score += Math.round(item.weight * 0.5);
+  });
+  document.getElementById('score').textContent = score;
+  let level = '', suggestion = '', cls = '';
+  if (score >= 80) { level = '极高风险'; suggestion = '建议放弃或大幅折价，并做专项调查'; cls = 'level-high'; }
+  else if (score >= 60) { level = '高风险'; suggestion = '需深度折价谈判，重点核查高星项'; cls = 'level-high'; }
+  else if (score >= 40) { level = '中风险'; suggestion = '可推进但需谈判折价，关注待核实项'; cls = 'level-mid'; }
+  else { level = '低风险'; suggestion = '可正常推进，建议仍完成全部尽调'; cls = 'level-low'; }
+  document.getElementById('level').textContent = '风险等级：' + level;
+  document.getElementById('level').className = cls;
+  document.getElementById('suggestion').textContent = '建议：' + suggestion;
+}
+function exportReport() {
+  let text = '住宅抵押尽调风险评分卡报告\n总分：' + document.getElementById('score').textContent + '\n' + document.getElementById('level').textContent + '\n' + document.getElementById('suggestion').textContent + '\n\n明细：\n';
+  items.forEach(item => { text += `${item.star} ${item.title}：${state[item.id] || '未选择'}\n`; });
+  navigator.clipboard.writeText(text).then(() => alert('报告已复制到剪贴板')).catch(() => prompt('复制以下内容：', text));
+}
+render();
+</script>
+</body>
+</html>
